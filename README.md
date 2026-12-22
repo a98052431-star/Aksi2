@@ -67,7 +67,7 @@ The debug preset is intended to use Godot's debug signing configuration. A succe
 4. Under **Artifacts**, download `akai-android-debug-apk`.
 5. Extract `akai-debug.apk` and install it on a compatible Android device. Android may ask you to allow installation from the file manager/browser used to open the APK.
 
-The workflow downloads Godot 4.3.0 and its matching export templates into Godot's exact `4.3.stable` template directory, installs Java 17 and Android SDK 35, imports the project headlessly, exports the APK, checks the APK archive, and uploads it as an artifact.
+The workflow downloads Godot 4.3.0 and its matching export templates into Godot's exact `4.3.stable` template directory, uses android-actions/setup-android v4 (which no longer requests the removed legacy `tools` SDK package), installs Java 17 and Android SDK 35, imports the project headlessly, exports the APK, checks the APK archive, and uploads it as an artifact.
 
 ## Signed release builds
 
