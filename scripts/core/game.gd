@@ -5,10 +5,10 @@ const Saves = preload("res://scripts/save/save_manager.gd")
 const Missions = preload("res://scripts/missions/mission_manager.gd")
 const Player = preload("res://scripts/player/player_state.gd")
 
-var loc = Loc.new()
+var loc: AkaiLocalization = Loc.new()
 var saves = Saves.new()
 var missions = Missions.new()
-var player = Player.new()
+var player: Player = Player.new()
 var screen := "menu"
 var held_left := false
 var held_right := false
@@ -102,7 +102,7 @@ func _update_player(delta: float) -> void:
  else: player.on_ground = false
  player.action_flash = maxf(0.0, player.action_flash - delta)
  camera_x = lerpf(camera_x, clampf(player.position.x - size.x * 0.43, 0.0, 1900.0), minf(1.0, delta * 3.5))
- if is_instance_valid(objective_label): objective_label.text = loc.tr("objective") + "   ·   " + str(missions.current().progress) + "/" + str(missions.current().objective_count)
+ if is_instance_valid(objective_label): objective_label.text = loc.translate("objective") + "   ·   " + str(missions.current().progress) + "/" + str(missions.current().objective_count)
  if is_instance_valid(health_bar): health_bar.value = player.health
  if is_instance_valid(stamina_bar): stamina_bar.value = player.stamina
 
@@ -200,7 +200,7 @@ func _draw_world(w: float, h: float) -> void:
  draw_rect(Rect2(lx-14,h*.61,28,7),RED)
  draw_circle(Vector2(lx,h*.64),5,Color("#d9a66d"))
  # player and horse
- var sx := player.position.x-camera_x
+ var sx: float = player.position.x-camera_x
  if player.riding: _draw_horse(Vector2(sx,player.position.y))
  _draw_player(Vector2(sx,player.position.y), player.riding)
  # leaves in foreground
@@ -346,8 +346,8 @@ func _build_menu() -> void:
  _make_label(self,"赤い影",w*.085,h*.15,w*.30,48,25,RED,true)
  _make_label(self,"AKAI",w*.085,h*.22,w*.30,75,54,PAPER,true)
  _make_label(self,"THE LAST SHADOW",w*.085,h*.31,w*.30,35,18,MUTED,true)
- _make_label(self,loc.tr("intro"),w*.09,h*.40,w*.29,58,14,PAPER,true)
- var labels=[loc.tr("new"),loc.tr("continue"),loc.tr("characters"),loc.tr("map"),loc.tr("settings"),loc.tr("credits")]
+ _make_label(self,loc.translate("intro"),w*.09,h*.40,w*.29,58,14,PAPER,true)
+ var labels=[loc.translate("new"),loc.translate("continue"),loc.translate("characters"),loc.translate("map"),loc.translate("settings"),loc.translate("credits")]
  var callbacks=[_start_game,_continue_game,_show_characters,_show_map,_show_settings,_show_credits]
  for i in range(labels.size()):
   var b:=_make_button(self,labels[i],w*.12,h*.51+i*48,w*.25,39,callbacks[i],15)
@@ -362,23 +362,23 @@ func _start_game() -> void:
 func _continue_game() -> void:
  player.position.x=float(saves.data.get("x",300.0)); player.riding=bool(saves.data.get("horse",false)); _enter_game()
 func _enter_game() -> void:
- screen="game"; _clear_ui(); _play_game_music(); _build_hud(); _toast(loc.tr("start"))
+ screen="game"; _clear_ui(); _play_game_music(); _build_hud(); _toast(loc.translate("start"))
 
 func _build_hud() -> void:
  var top:=Control.new(); top.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); add_child(top); hud_layer=top
  _make_label(top,"AKAI  /  KITSUNE PASS",24,12,300,28,13,PAPER)
- objective_label=_make_label(top,loc.tr("objective"),24,42,430,28,15,PAPER)
+ objective_label=_make_label(top,loc.translate("objective"),24,42,430,28,15,PAPER)
  health_bar=ProgressBar.new(); health_bar.position=Vector2(24,78); health_bar.size=Vector2(155,9); health_bar.max_value=100; health_bar.value=player.health; health_bar.show_percentage=false; health_bar.add_theme_stylebox_override("fill",_stylebox(RED,RED)); top.add_child(health_bar)
  stamina_bar=ProgressBar.new(); stamina_bar.position=Vector2(24,92); stamina_bar.size=Vector2(155,7); stamina_bar.max_value=100; stamina_bar.value=player.stamina; stamina_bar.show_percentage=false; stamina_bar.add_theme_stylebox_override("fill",_stylebox(Color("#c4a879"),Color("#c4a879"))); top.add_child(stamina_bar)
  _make_button(top,"Ⅱ",size.x-66,16,44,40,_pause_game,19)
  var left:=_make_button(top,"◀",24,size.y-105,72,65,func(): _set_left(),22); left.button_down.connect(func(): held_left=true); left.button_up.connect(func(): held_left=false)
  var right:=_make_button(top,"▶",102,size.y-105,72,65,func(): _set_right(),22); right.button_down.connect(func(): held_right=true); right.button_up.connect(func(): held_right=false)
  var run:=_make_button(top,"RUN",24,size.y-174,150,54,func(): _toast("RUN"),12); run.button_down.connect(func(): held_run=true); run.button_up.connect(func(): held_run=false)
- _make_action(top,loc.tr("jump"),size.x-100,size.y-100,76,58,_jump)
- _make_action(top,loc.tr("dodge"),size.x-190,size.y-70,76,54,_dodge)
- _make_action(top,loc.tr("strike"),size.x-100,size.y-174,76,58,_strike)
- _make_action(top,loc.tr("interact"),size.x-280,size.y-70,82,54,_interact)
- _make_action(top,loc.tr("mount"),size.x-280,size.y-136,120,48,_toggle_horse)
+ _make_action(top,loc.translate("jump"),size.x-100,size.y-100,76,58,_jump)
+ _make_action(top,loc.translate("dodge"),size.x-190,size.y-70,76,54,_dodge)
+ _make_action(top,loc.translate("strike"),size.x-100,size.y-174,76,58,_strike)
+ _make_action(top,loc.translate("interact"),size.x-280,size.y-70,82,54,_interact)
+ _make_action(top,loc.translate("mount"),size.x-280,size.y-136,120,48,_toggle_horse)
 
 func _set_left(): held_left=true
 func _set_right(): held_right=true
@@ -398,47 +398,47 @@ func _toggle_horse() -> void:
  player.riding=!player.riding; saves.data.horse=player.riding; _toast("Horse mounted" if player.riding else "On foot")
 func _interact() -> void:
  if missions.advance():
-  _toast(loc.tr("complete")); saves.data.mission_done=true
+  _toast(loc.translate("complete")); saves.data.mission_done=true
  else: _toast("Shrine clue  ·  %d / %d" % [missions.current().progress,missions.current().objective_count])
  saves.data.progress=missions.current().progress; _save()
 func _pause_game() -> void:
- screen="pause"; _clear_ui(); _make_label(self,loc.tr("pause"),size.x*.25,size.y*.25,size.x*.5,70,38,PAPER,true)
- _make_button(self,loc.tr("resume"),size.x*.36,size.y*.43,size.x*.28,52,_enter_game,18)
- _make_button(self,loc.tr("settings"),size.x*.36,size.y*.53,size.x*.28,52,_show_settings,18)
- _make_button(self,loc.tr("back"),size.x*.36,size.y*.63,size.x*.28,52,_build_menu,18)
+ screen="pause"; _clear_ui(); _make_label(self,loc.translate("pause"),size.x*.25,size.y*.25,size.x*.5,70,38,PAPER,true)
+ _make_button(self,loc.translate("resume"),size.x*.36,size.y*.43,size.x*.28,52,_enter_game,18)
+ _make_button(self,loc.translate("settings"),size.x*.36,size.y*.53,size.x*.28,52,_show_settings,18)
+ _make_button(self,loc.translate("back"),size.x*.36,size.y*.63,size.x*.28,52,_build_menu,18)
  _save()
 
 func _show_characters() -> void:
  screen="characters"; _clear_ui()
- _make_label(self,loc.tr("characters"),size.x*.2,size.y*.12,size.x*.6,55,34,PAPER,true)
+ _make_label(self,loc.translate("characters"),size.x*.2,size.y*.12,size.x*.6,55,34,PAPER,true)
  _make_label(self,"AKIRA  ·  THE WANDERER",size.x*.2,size.y*.31,size.x*.6,40,22,RED,true)
  _make_label(self,"A quiet guardian carrying the memory of a fallen province.\nA balanced traveller: steady, observant, and resolute.",size.x*.25,size.y*.40,size.x*.5,80,16,PAPER,true)
- _make_button(self,loc.tr("start"),size.x*.36,size.y*.62,size.x*.28,52,_start_game,18)
- _make_button(self,loc.tr("back"),size.x*.36,size.y*.72,size.x*.28,48,_build_menu,16)
+ _make_button(self,loc.translate("start"),size.x*.36,size.y*.62,size.x*.28,52,_start_game,18)
+ _make_button(self,loc.translate("back"),size.x*.36,size.y*.72,size.x*.28,48,_build_menu,16)
 
 func _show_map() -> void:
  screen="map"; _clear_ui()
- _make_label(self,loc.tr("map"),size.x*.2,size.y*.07,size.x*.6,48,32,PAPER,true)
- _make_label(self,loc.tr("map_desc"),size.x*.2,size.y*.15,size.x*.6,40,15,MUTED,true)
+ _make_label(self,loc.translate("map"),size.x*.2,size.y*.07,size.x*.6,48,32,PAPER,true)
+ _make_label(self,loc.translate("map_desc"),size.x*.2,size.y*.15,size.x*.6,40,15,MUTED,true)
  var names=["01  KITSUNE VILLAGE","02  SILENT BRIDGE","03  BAMBOO VEIL","04  FORGOTTEN SHRINE"]
  for i in range(names.size()):
   _make_button(self,names[i],size.x*.28,size.y*.28+i*61,size.x*.44,48,func(): _start_game() if i==0 else _toast("Region not yet discovered"),14)
- _make_button(self,loc.tr("back"),size.x*.38,size.y*.82,size.x*.24,46,_build_menu,16)
+ _make_button(self,loc.translate("back"),size.x*.38,size.y*.82,size.x*.24,46,_build_menu,16)
 
 func _show_settings() -> void:
  screen="settings"; _clear_ui()
- _make_label(self,loc.tr("settings"),size.x*.2,size.y*.08,size.x*.6,55,34,PAPER,true)
- _make_label(self,loc.tr("language"),size.x*.25,size.y*.25,size.x*.22,35,17,PAPER)
+ _make_label(self,loc.translate("settings"),size.x*.2,size.y*.08,size.x*.6,55,34,PAPER,true)
+ _make_label(self,loc.translate("language"),size.x*.25,size.y*.25,size.x*.22,35,17,PAPER)
  _make_button(self,"ENGLISH",size.x*.49,size.y*.23,130,42,func(): _set_language("en"),13)
  _make_button(self,"فارسی",size.x*.63,size.y*.23,110,42,func(): _set_language("fa"),13)
  _make_button(self,"日本語",size.x*.75,size.y*.23,110,42,func(): _set_language("ja"),13)
- _make_label(self,loc.tr("audio"),size.x*.25,size.y*.39,size.x*.22,35,17,PAPER)
+ _make_label(self,loc.translate("audio"),size.x*.25,size.y*.39,size.x*.22,35,17,PAPER)
  settings_volume=HSlider.new(); settings_volume.position=Vector2(size.x*.49,size.y*.40); settings_volume.size=Vector2(size.x*.32,28); settings_volume.min_value=0; settings_volume.max_value=1; settings_volume.step=.05; settings_volume.value=float(saves.data.get("master_volume",.8)); settings_volume.value_changed.connect(func(v): saves.data.master_volume=v; _save()); add_child(settings_volume)
- _make_label(self,loc.tr("graphics"),size.x*.25,size.y*.53,size.x*.22,35,17,PAPER)
- _make_button(self,loc.tr("low"),size.x*.49,size.y*.51,90,42,func(): _set_graphics("low"),13)
- _make_button(self,loc.tr("medium"),size.x*.59,size.y*.51,110,42,func(): _set_graphics("medium"),13)
- _make_button(self,loc.tr("high"),size.x*.71,size.y*.51,90,42,func(): _set_graphics("high"),13)
- _make_button(self,loc.tr("back"),size.x*.38,size.y*.72,size.x*.24,48,_build_menu,16)
+ _make_label(self,loc.translate("graphics"),size.x*.25,size.y*.53,size.x*.22,35,17,PAPER)
+ _make_button(self,loc.translate("low"),size.x*.49,size.y*.51,90,42,func(): _set_graphics("low"),13)
+ _make_button(self,loc.translate("medium"),size.x*.59,size.y*.51,110,42,func(): _set_graphics("medium"),13)
+ _make_button(self,loc.translate("high"),size.x*.71,size.y*.51,90,42,func(): _set_graphics("high"),13)
+ _make_button(self,loc.translate("back"),size.x*.38,size.y*.72,size.x*.24,48,_build_menu,16)
 
 func _set_language(code: String) -> void:
  loc.set_language(code); saves.data.language=code; _save(); _show_settings()
@@ -446,9 +446,9 @@ func _set_graphics(value: String) -> void:
  graphics_option=value; saves.data.graphics=value; _save(); _toast("Graphics: "+value)
 func _show_credits() -> void:
  screen="credits"; _clear_ui()
- _make_label(self,loc.tr("credits"),size.x*.2,size.y*.2,size.x*.6,55,34,PAPER,true)
- _make_label(self,loc.tr("credits_desc"),size.x*.25,size.y*.36,size.x*.5,100,17,PAPER,true)
- _make_button(self,loc.tr("back"),size.x*.38,size.y*.62,size.x*.24,48,_build_menu,16)
+ _make_label(self,loc.translate("credits"),size.x*.2,size.y*.2,size.x*.6,55,34,PAPER,true)
+ _make_label(self,loc.translate("credits_desc"),size.x*.25,size.y*.36,size.x*.5,100,17,PAPER,true)
+ _make_button(self,loc.translate("back"),size.x*.38,size.y*.62,size.x*.24,48,_build_menu,16)
 func _toast(text_value: String) -> void:
  message=text_value; message_time=2.0
 func _save() -> void:
@@ -481,11 +481,11 @@ func _notification_resized() -> void:
 
 
 func _draw_world_actor(w: float, h: float) -> void:
- var px := player.position.x - camera_x
+ var px: float = player.position.x - camera_x
  var py := h * 0.73
  # Stylized live player silhouette layered over the supplied environment art.
  if player.riding:
-  draw_ellipse_placeholder(Vector2(px, py+16), Vector2(48,18), Color("#171414"))
+  draw_ellipse(Vector2(px, py+16), Vector2(48,18), Color("#171414"))
   draw_line(Vector2(px-20,py),Vector2(px+26,py-4),Color("#100f10"),7)
   draw_line(Vector2(px+4,py-8),Vector2(px+12,py-44),Color("#090909"),8)
   draw_line(Vector2(px+10,py-40),Vector2(px+31,py-28),Color("#8f1720"),8)
