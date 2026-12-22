@@ -1,0 +1,7 @@
+{
+  "missions": [
+    {"id":"red_leaf", "title":"THE RED LEAF", "location":"Kitsune Village", "objectives":3},
+    {"id":"silent_bridge", "title":"THE SILENT BRIDGE", "location":"Old Bridge", "objectives":2},
+    {"id":"bamboo_veil", "title":"THE BAMBOO VEIL", "location":"Bamboo Grove", "objectives":3}
+  ]
+}
