@@ -1,0 +1,115 @@
+name: Android Signed Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Export signed APK and AAB
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install Godot 4.3 and matching Android export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          GODOT_TAG="4.3-stable"
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.3.stable"
+          mkdir -p "$HOME/.local/bin" "$TEMPLATE_DIR"
+          curl -fL "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v4.3-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot-bin
+          install -m 0755 /tmp/godot-bin/Godot_v4.3-stable_linux.x86_64 "$HOME/.local/bin/godot"
+          curl -fL "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v4.3-stable_export_templates.tpz" -o /tmp/templates.tpz
+          unzip -q /tmp/templates.tpz -d /tmp/godot-templates
+          cp -a /tmp/godot-templates/templates/. "$TEMPLATE_DIR/"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Configure Godot Android SDK paths
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_SDK_ROOT"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+
+      - name: Prepare release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "Missing ANDROID_KEYSTORE_PASSWORD"; exit 1; }
+          test -n "$ANDROID_KEY_ALIAS" || { echo "Missing ANDROID_KEY_ALIAS"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/akai-signing"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/akai-signing/release.keystore"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/akai-signing/release.keystore" >> "$GITHUB_ENV"
+
+      - name: Inject signing values into export preset
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          path = "export_presets.cfg"
+          data = open(path, encoding="utf-8").read()
+          values = {
+              "keystore/release": os.environ["ANDROID_KEYSTORE_PATH"],
+              "keystore/release_user": os.environ["ANDROID_KEY_ALIAS"],
+              "keystore/release_password": os.environ["ANDROID_KEYSTORE_PASSWORD"],
+          }
+          for key, value in values.items():
+              value = value.replace("\\", "\\\\").replace('"', '\\"')
+              data = re.sub(r"^" + re.escape(key) + r"=.*$", key + '="' + value + '"', data, flags=re.M)
+          open(path, "w", encoding="utf-8").write(data)
+          PY
+
+      - name: Import project
+        run: godot --headless --editor --path . --import --quit
+
+      - name: Export signed APK and AAB
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-release "Android" build/akai-release.apk
+          godot --headless --path . --export-release "Android" build/akai-release.aab
+
+      - name: Verify release files
+        run: |
+          test -s build/akai-release.apk
+          test -s build/akai-release.aab
+          unzip -t build/akai-release.apk >/dev/null
+
+      - name: Upload signed release
+        uses: actions/upload-artifact@v4
+        with:
+          name: akai-android-release
+          path: |
+            build/akai-release.apk
+            build/akai-release.aab
+          if-no-files-found: error
+          retention-days: 30
