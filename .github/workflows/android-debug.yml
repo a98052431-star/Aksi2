@@ -70,6 +70,37 @@ jobs:
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
 
+      - name: Prepare Android debug keystore
+        env:
+          ANDROID_DEBUG_KEYSTORE: ${{ runner.temp }}/akai-debug.keystore
+        run: |
+          set -euo pipefail
+          keytool -genkeypair \
+            -keystore "$ANDROID_DEBUG_KEYSTORE" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000
+          python3 - <<'PY'
+          import os
+          import re
+
+          path = "export_presets.cfg"
+          data = open(path, encoding="utf-8").read()
+          values = {
+              "keystore/debug": os.environ["ANDROID_DEBUG_KEYSTORE"],
+              "keystore/debug_user": "androiddebugkey",
+              "keystore/debug_password": "android",
+          }
+          for key, value in values.items():
+              value = value.replace("\\", "\\\\").replace('"', '\\"')
+              data = re.sub(r"^" + re.escape(key) + r"=.*$", key + '="' + value + '"', data, flags=re.M)
+          open(path, "w", encoding="utf-8").write(data)
+          PY
+
       - name: Import project and validate resources
         run: godot --headless --editor --path . --import --quit
 
